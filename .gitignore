@@ -1,0 +1,14 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local backups and exports (may contain personal finance data — never commit)
+*.json.bak
+pocket-finance-backup-*.json
+transactions-*.csv
+
+# No build step is required, but ignore these if you add tooling later
+node_modules/
+dist/

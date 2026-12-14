@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#176b5d">
+<title>Pocket Finance Tracker</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>Pocket Finance Tracker</h1>
+    <p>手機快速記帳 · 資料只存在你的裝置</p>
+  </div>
+  <button id="installBtn" class="ghost hidden">安裝 App</button>
+</header>
+
+<main>
+  <section id="tab-record" class="tab active">
+    <div class="card">
+      <h2 id="formTitle">快速記一筆</h2>
+      <div class="segmented" role="tablist" aria-label="交易類型">
+        <button data-type="expense" class="active">支出</button>
+        <button data-type="income">收入</button>
+        <button data-type="investment">投資</button>
+        <button data-type="transfer">轉帳</button>
+      </div>
+      <label class="amount-label">金額
+        <input id="amount" type="number" inputmode="decimal" min="0" step="1" placeholder="0">
+      </label>
+      <div class="chips" id="categoryChips"></div>
+      <div class="grid2">
+        <label>分類<input id="category" list="categoryList" placeholder="伙食"></label>
+        <label>帳戶<input id="account" list="accountList" placeholder="現金"></label>
+      </div>
+      <datalist id="categoryList"></datalist>
+      <datalist id="accountList"></datalist>
+      <div class="grid2">
+        <label>日期<input id="date" type="date"></label>
+        <label class="switch-row">計入生活費
+          <input id="living" type="checkbox" checked>
+        </label>
+      </div>
+      <label>備註<input id="note" placeholder="選填"></label>
+      <div class="actions">
+        <button id="saveBtn" class="primary">儲存</button>
+        <button id="cancelEditBtn" class="ghost hidden">取消編輯</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row between"><h2>本月彙總</h2><input id="monthPicker" type="month"></div>
+      <div class="stats" id="monthStats"></div>
+    </div>
+
+    <div class="card">
+      <h2>紀錄</h2>
+      <div id="txList" class="list"></div>
+    </div>
+  </section>
+
+  <section id="tab-plan" class="tab">
+    <div class="card">
+      <div class="row between"><h2>每月計畫</h2><button id="addPlanBtn" class="ghost">新增月份</button></div>
+      <p class="hint">範例數字可直接修改；欄位可依自己的需求增減（見 README 自訂方式）。</p>
+      <div id="planList" class="list"></div>
+    </div>
+  </section>
+
+  <section id="tab-week" class="tab">
+    <div class="card">
+      <div class="row between"><h2>每週生活費</h2><input id="weekMonthPicker" type="month"></div>
+      <p class="hint">每週以週一至週日計算；月預算平均分配到該月涵蓋的週數，跨月週分月計算。</p>
+      <div id="weekList" class="list"></div>
+    </div>
+  </section>
+
+  <section id="tab-assets" class="tab">
+    <div class="card">
+      <h2>資產負債快照</h2>
+      <div class="grid2">
+        <label>日期<input id="assetDate" type="date"></label>
+        <label>現金與存款<input id="assetCash" type="number" inputmode="decimal" min="0"></label>
+        <label>投資市值<input id="assetInvest" type="number" inputmode="decimal" min="0"></label>
+        <label>其他資產<input id="assetOther" type="number" inputmode="decimal" min="0"></label>
+        <label>貸款餘額<input id="liabLoan" type="number" inputmode="decimal" min="0"></label>
+        <label>其他負債<input id="liabOther" type="number" inputmode="decimal" min="0"></label>
+      </div>
+      <label>備註<input id="assetNote" placeholder="選填"></label>
+      <button id="saveAssetBtn" class="primary full">儲存快照</button>
+      <div id="assetList" class="list"></div>
+    </div>
+  </section>
+
+  <section id="tab-data" class="tab">
+    <div class="card">
+      <h2>資料管理</h2>
+      <p class="hint">所有資料只保存在這台裝置的瀏覽器 localStorage，不會上傳。換裝置或清除瀏覽器資料前，請先匯出備份。</p>
+      <div class="actions wrap">
+        <button id="exportJsonBtn" class="primary">匯出 JSON 備份</button>
+        <label class="file-btn">匯入 JSON<input id="importJsonInput" type="file" accept="application/json,.json" hidden></label>
+        <button id="exportCsvBtn" class="ghost">匯出 CSV（記帳紀錄）</button>
+        <button id="clearBtn" class="danger">清除全部資料</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav class="bottom-nav">
+  <button data-tab="record" class="active">記帳</button>
+  <button data-tab="plan">每月計畫</button>
+  <button data-tab="week">每週生活費</button>
+  <button data-tab="assets">資產負債</button>
+  <button data-tab="data">資料</button>
+</nav>
+
+<script src="app.js"></script>
+</body>
+</html>
