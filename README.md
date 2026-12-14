@@ -5,6 +5,8 @@ A mobile-first, zero-build, local-first expense tracker PWA. Your data never lea
 
 ![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
 
+<img src="screenshot.png" alt="Pocket Finance Tracker 快速記帳畫面" width="320">
+
 ## 功能 Features
 
 - **快速記帳**：支出／收入／投資／轉帳切換、大金額輸入、分類與帳戶快捷按鈕、日期預設今天、「計入生活費」開關、備註，一手完成
