@@ -65,3 +65,11 @@ button.danger{background:#fff;color:var(--danger);border:1px solid var(--danger)
   .segmented{background:#242e2a}.segmented button{color:var(--text)}.segmented button.active{background:#33413b}
   .stat{background:#222b27}.progress{background:#2c3833}
 }
+
+/* iOS Safari fixes: buttons inherit text color instead of default blue,
+   and date inputs shrink inside the two-column grid instead of overflowing. */
+button{color:inherit;font:inherit}
+input{min-width:0}
+.grid2>*{min-width:0}
+input[type="date"],input[type="month"]{-webkit-appearance:none;appearance:none}
+.switch-row{gap:8px}
