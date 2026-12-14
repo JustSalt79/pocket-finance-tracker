@@ -54,11 +54,56 @@ function load() {
   } catch (e) { /* fall through to fresh state */ }
   return normalize({ transactions: [], plans: examplePlans(), assets: [] });
 }
+/* Sanitize anything coming from localStorage or an imported backup file:
+   whitelist types, validate date/month/id formats, coerce numbers, and cap
+   string lengths, so a tampered backup cannot inject markup or script. */
+function cleanStr(v, max) { return String(v == null ? "" : v).slice(0, max || 200); }
+function cleanNum(v) { const n = Number(v); return Number.isFinite(n) ? n : 0; }
+function cleanId(v) {
+  const s = String(v == null ? "" : v);
+  return /^[A-Za-z0-9_-]{1,64}$/.test(s) ? s : uid();
+}
+function cleanDate(v) {
+  const s = String(v == null ? "" : v);
+  return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : dateKey(new Date());
+}
+function cleanMonth(v) {
+  const s = String(v == null ? "" : v);
+  return /^\d{4}-\d{2}$/.test(s) ? s : monthKey(new Date());
+}
 function normalize(data) {
+  const txs = Array.isArray(data.transactions) ? data.transactions : [];
+  const plans = Array.isArray(data.plans) ? data.plans : [];
+  const assets = Array.isArray(data.assets) ? data.assets : [];
   return {
-    transactions: Array.isArray(data.transactions) ? data.transactions : [],
-    plans: Array.isArray(data.plans) ? data.plans : [],
-    assets: Array.isArray(data.assets) ? data.assets : []
+    transactions: txs.filter(t => t && typeof t === "object").map(t => ({
+      id: cleanId(t.id),
+      type: TYPE_LABELS[t.type] ? t.type : "expense",
+      amount: cleanNum(t.amount),
+      category: cleanStr(t.category, 50),
+      account: cleanStr(t.account, 50),
+      date: cleanDate(t.date),
+      living: !!t.living,
+      note: cleanStr(t.note, 500)
+    })),
+    plans: plans.filter(p => p && typeof p === "object").map(p => ({
+      id: cleanId(p.id),
+      month: cleanMonth(p.month),
+      salary: cleanNum(p.salary), bonus: cleanNum(p.bonus),
+      otherIncome: cleanNum(p.otherIncome),
+      fixedExpense: cleanNum(p.fixedExpense),
+      livingBudget: cleanNum(p.livingBudget),
+      investment: cleanNum(p.investment), saving: cleanNum(p.saving),
+      note: cleanStr(p.note, 500)
+    })),
+    assets: assets.filter(a => a && typeof a === "object").map(a => ({
+      id: cleanId(a.id),
+      date: cleanDate(a.date),
+      cash: cleanNum(a.cash), invest: cleanNum(a.invest),
+      otherAssets: cleanNum(a.otherAssets),
+      loan: cleanNum(a.loan), otherLiabs: cleanNum(a.otherLiabs),
+      note: cleanStr(a.note, 500)
+    }))
   };
 }
 function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
@@ -184,10 +229,10 @@ function renderMonth() {
     <div class="item">
       <div class="top"><strong>${esc(t.category)}</strong>
         <span class="${t.type === "income" ? "pos" : "neg"}">${t.type === "income" ? "+" : "−"}${fmt(t.amount)}</span></div>
-      <div class="meta">${t.date} · ${TYPE_LABELS[t.type]} · ${esc(t.account)}${t.living && t.type === "expense" ? " · 計入生活費" : ""}${t.note ? " · " + esc(t.note) : ""}</div>
+      <div class="meta">${esc(t.date)} · ${esc(TYPE_LABELS[t.type] || t.type)} · ${esc(t.account)}${t.living && t.type === "expense" ? " · 計入生活費" : ""}${t.note ? " · " + esc(t.note) : ""}</div>
       <div class="ops">
-        <button data-edit="${t.id}">編輯</button>
-        <button data-del="${t.id}">刪除</button>
+        <button data-edit="${esc(t.id)}">編輯</button>
+        <button data-del="${esc(t.id)}">刪除</button>
       </div>
     </div>`).join("") : `<div class="empty">這個月還沒有紀錄</div>`;
   $("txList").querySelectorAll("[data-edit]").forEach(b =>
@@ -212,15 +257,15 @@ function renderPlans() {
     const actual = monthTxs(p.month);
     const actualLiving = actual.filter(t => t.type === "expense" && t.living)
       .reduce((s, t) => s + Number(t.amount), 0);
-    return `<div class="item" data-plan="${p.id}">
-      <div class="top"><strong>${p.month}</strong><span class="${income - out >= 0 ? "pos" : "neg"}">未分配 ${fmt(income - out)}</span></div>
+    return `<div class="item" data-plan="${esc(p.id)}">
+      <div class="top"><strong>${esc(p.month)}</strong><span class="${income - out >= 0 ? "pos" : "neg"}">未分配 ${fmt(income - out)}</span></div>
       <div class="plan-grid">
         ${PLAN_FIELDS.map(([k, label]) =>
           `<label>${label}<input type="number" inputmode="decimal" min="0" data-field="${k}" value="${Number(p[k] || 0)}"></label>`).join("")}
       </div>
       <div class="meta">預估收入 ${fmt(income)} · 實際生活費 ${fmt(actualLiving)} / 預算 ${fmt(p.livingBudget)}</div>
       <label>備註<input data-field="note" value="${esc(p.note || "")}"></label>
-      <div class="ops"><button data-del-plan="${p.id}">刪除此月份</button></div>
+      <div class="ops"><button data-del-plan="${esc(p.id)}">刪除此月份</button></div>
     </div>`;
   }).join("") : `<div class="empty">尚無計畫，按「新增月份」建立</div>`;
 
@@ -298,10 +343,13 @@ function renderWeeks() {
       return `<div class="item">
         <div class="top"><strong>第 ${i + 1} 週</strong><span class="${actual > perWeek ? "neg" : "pos"}">${fmt(actual)} / ${fmt(perWeek)}</span></div>
         <div class="meta">${dateKey(w.start)} ～ ${dateKey(w.end)} · 本週剩餘 ${fmt(perWeek - actual)}</div>
-        <div class="progress"><i class="${actual > perWeek ? "over" : ""}" style="width:${pct}%"></i></div>
+        <div class="progress"><i class="${actual > perWeek ? "over" : ""}" data-pct="${pct}"></i></div>
         <div class="meta">月累計：實際 ${fmt(cumActual)} / 預算 ${fmt(cumBudget)} · 月剩餘 ${fmt(budget - cumActual)}</div>
       </div>`;
     }).join("");
+  $("weekList").querySelectorAll("[data-pct]").forEach(bar => {
+    bar.style.width = Math.min(100, Math.max(0, Number(bar.dataset.pct) || 0)) + "%";
+  });
 }
 $("weekMonthPicker").addEventListener("change", renderWeeks);
 
@@ -312,10 +360,10 @@ function renderAssets() {
     const assets = Number(a.cash || 0) + Number(a.invest || 0) + Number(a.otherAssets || 0);
     const liabs = Number(a.loan || 0) + Number(a.otherLiabs || 0);
     return `<div class="item">
-      <div class="top"><strong>${a.date}</strong><span class="${assets - liabs >= 0 ? "pos" : "neg"}">淨資產 ${fmt(assets - liabs)}</span></div>
+      <div class="top"><strong>${esc(a.date)}</strong><span class="${assets - liabs >= 0 ? "pos" : "neg"}">淨資產 ${fmt(assets - liabs)}</span></div>
       <div class="meta">資產 ${fmt(assets)}（現金存款 ${fmt(a.cash)} · 投資 ${fmt(a.invest)} · 其他 ${fmt(a.otherAssets)}）<br>
       負債 ${fmt(liabs)}（貸款 ${fmt(a.loan)} · 其他 ${fmt(a.otherLiabs)}）${a.note ? "<br>" + esc(a.note) : ""}</div>
-      <div class="ops"><button data-del-asset="${a.id}">刪除</button></div>
+      <div class="ops"><button data-del-asset="${esc(a.id)}">刪除</button></div>
     </div>`;
   }).join("") : `<div class="empty">尚無快照</div>`;
   $("assetList").querySelectorAll("[data-del-asset]").forEach(b =>
@@ -373,8 +421,15 @@ $("exportCsvBtn").addEventListener("click", () => {
   [...state.transactions].sort((a, b) => a.date.localeCompare(b.date)).forEach(t =>
     rows.push([t.date, TYPE_LABELS[t.type] || t.type, t.category, t.amount, t.account,
       t.living ? "是" : "否", t.note || ""]));
-  const csv = "﻿" + rows.map(r =>
-    r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(",")).join("\n");
+  /* Neutralize spreadsheet formula injection: a cell starting with
+     = + - @ (or tab/CR) is prefixed with an apostrophe so Excel/Sheets
+     treat it as text, not a formula. */
+  const csvCell = v => {
+    let s = String(v == null ? "" : v);
+    if (/^[\t\r]/.test(s) || /^[=+\-@]/.test(s.trimStart())) s = "'" + s;
+    return '"' + s.replace(/"/g, '""') + '"';
+  };
+  const csv = "﻿" + rows.map(r => r.map(csvCell).join(",")).join("\n");
   download("transactions-" + dateKey(new Date()) + ".csv", csv, "text/csv;charset=utf-8");
 });
 

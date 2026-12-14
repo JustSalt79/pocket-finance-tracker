@@ -1,5 +1,5 @@
 "use strict";
-const CACHE = "pocket-finance-tracker-v1";
+const CACHE = "pocket-finance-tracker-v2";
 const ASSETS = ["./", "index.html", "styles.css", "app.js", "manifest.webmanifest", "icon.svg"];
 
 self.addEventListener("install", event => {

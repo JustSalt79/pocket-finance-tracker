@@ -42,6 +42,14 @@ python3 -m http.server 8000
 - 清除瀏覽器資料、換手機或換瀏覽器，資料不會自動跟著走——請定期用「資料」分頁匯出 JSON 備份。
 - 匯出的備份檔含有你的個人財務資料，請妥善保管，不要 commit 進 git（`.gitignore` 已預設忽略匯出檔名）。
 
+## 資安說明 Security notes
+
+- 資料以明文存在裝置的 `localStorage`，app 本身沒有密碼鎖：能使用你已解鎖裝置與瀏覽器的人就能看到資料。請用裝置鎖定與可信任的瀏覽器擴充功能保護它。
+- `localStorage` 以網域為單位：部署在同一個 `*.github.io` 帳號下的其他網站，理論上能讀取本 app 的資料。不要在同帳號下部署來路不明的程式碼。
+- 匯入的備份檔會經過欄位驗證與跳脫處理，CSV 匯出會中和試算表公式注入，頁面也設有 Content-Security-Policy；但仍建議只匯入自己匯出的備份。
+- 若你 fork 部署，請保護好你的 GitHub 帳號（開啟兩步驟驗證）：帳號被盜的人可以竄改程式碼，影響所有使用你部署版本的人。
+- Data is stored in plaintext `localStorage` with no app-level password. Protect your device and your GitHub account (enable 2FA), and only import backups you exported yourself.
+
 ## 自訂方式 Customize
 
 這是一個刻意保持簡單的專案，全部邏輯都在 `app.js`，樣式在 `styles.css`：
